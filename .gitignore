@@ -9,6 +9,9 @@
 # Generated plot images
 static/plots/*.png
 
+# REDCap export directory — contains patient data, must NOT be committed
+redcap_output/
+
 # Python bytecode
 __pycache__/
 *.pyc

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Help</h1>
+  <p>How to use the HCM Genetics Database.</p>
+</div>
+
+<div class="card">
+  <h2>Echo results by genotype</h2>
+  <p style="line-height:1.8; color:#3a4256; margin-bottom:0.8rem;">
+    This query returns tissue bank echocardiogram measurements for patients who carry a variant
+    in a specified gene or with a specified ClinVar pathogenicity classification.
+  </p>
+  <table style="font-size:0.88rem; width:100%;">
+    <thead><tr><th style="text-align:left; padding:8px 12px; background:var(--navy); color:white;">Field</th><th style="text-align:left; padding:8px 12px; background:var(--navy); color:white;">Format</th><th style="text-align:left; padding:8px 12px; background:var(--navy); color:white;">Example</th></tr></thead>
+    <tbody>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">Gene name</td><td style="padding:8px 12px;">Text — partial match supported</td><td style="padding:8px 12px;">MYH7, MYBPC3, TTN</td></tr>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">ClinVar classification</td><td style="padding:8px 12px;">Select from dropdown</td><td style="padding:8px 12px;">Pathogenic, Uncertain Significance</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Clinical events by sarcomere gene</h2>
+  <p style="line-height:1.8; color:#3a4256; margin-bottom:0.8rem;">
+    Returns mean ages at 7 clinical events for patients carrying a pathogenic variant in the selected gene.
+    Genes available are the sarcomere HCM genes identified in the cohort.
+  </p>
+  <table style="font-size:0.88rem; width:100%;">
+    <thead><tr><th style="text-align:left; padding:8px 12px; background:var(--navy); color:white;">Event</th><th style="text-align:left; padding:8px 12px; background:var(--navy); color:white;">Description</th></tr></thead>
+    <tbody>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">Diagnosis age</td><td style="padding:8px 12px;">Age at first HCM diagnosis</td></tr>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">ICD age</td><td style="padding:8px 12px;">Age at implantable cardioverter-defibrillator placement</td></tr>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">AFib age</td><td style="padding:8px 12px;">Age at first atrial fibrillation event</td></tr>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">Septal reduction age</td><td style="padding:8px 12px;">Age at septal myectomy or alcohol ablation</td></tr>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">Death age</td><td style="padding:8px 12px;">Age at death</td></tr>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">Stroke age</td><td style="padding:8px 12px;">Age at first stroke event</td></tr>
+      <tr><td style="padding:8px 12px;">OOHCA age</td><td style="padding:8px 12px;">Age at out-of-hospital cardiac arrest</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Tissue bank + cardiac MRI</h2>
+  <p style="line-height:1.8; color:#3a4256; margin-bottom:0.8rem;">
+    Returns patients who have both a tissue bank record and at least one cardiac MRI record.
+    Filter by the type of sample collected and/or LGE (late gadolinium enhancement) status on CMR.
+  </p>
+  <table style="font-size:0.88rem; width:100%;">
+    <thead><tr><th style="text-align:left; padding:8px 12px; background:var(--navy); color:white;">Field</th><th style="text-align:left; padding:8px 12px; background:var(--navy); color:white;">Description</th></tr></thead>
+    <tbody>
+      <tr style="border-bottom:1px solid var(--mid)"><td style="padding:8px 12px;">Sample type</td><td style="padding:8px 12px;">Tissue sample, blood sample, or DNA from blood</td></tr>
+      <tr><td style="padding:8px 12px;">CMR LGE status</td><td style="padding:8px 12px;">Whether late gadolinium enhancement was present on cardiac MRI (Yes / No)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Downloading results</h2>
+  <p style="line-height:1.8; color:#3a4256;">
+    Every results page includes a <strong>Download CSV</strong> button. This downloads the
+    currently displayed table as a comma-separated values file which can be opened in
+    Excel, R, or Python. Results are paginated at 200 rows per page — use the Previous and Next buttons to navigate
+    filters if you need a more specific subset.
+  </p>
+</div>
+
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}HCM Genetics DB — Home{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>About this database</h2>
+  <p style="line-height:1.8; color:#3a4256; margin-bottom:1rem;">
+    This database integrates whole exome sequencing data, sarcomere genotype information,
+    echocardiogram measurements, cardiac MRI findings, and tissue bank inventory for a cohort
+    of hypertrophic cardiomyopathy (HCM) patients. The central linking table connects
+    genetic identifiers to clinical identifiers, enabling cross-table queries across
+    all data sources.
+  </p>
+  <p style="line-height:1.8; color:#3a4256;">
+    Use the navigation above to query the database. All query results can be downloaded
+    as CSV files. External database links are provided on each results page.
+  </p>
+</div>
+
+<div class="card">
+  <h2>Available queries</h2>
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:1rem; margin-top:0.5rem;">
+
+    <a href="{{ url_for('echo_page') }}" style="text-decoration:none;">
+      <div style="border:1px solid var(--rule); padding:1.2rem; transition:border-color 0.15s, box-shadow 0.15s;" onmouseover="this.style.borderColor='var(--primary-dk)';this.style.boxShadow='0 2px 8px rgba(0,0,0,0.08)'" onmouseout="this.style.borderColor='var(--rule)';this.style.boxShadow='none'">
+        <div style="font-family:'Source Serif 4',serif; font-size:1rem; color:var(--primary-xdk); margin-bottom:0.4rem;">Echo by genotype</div>
+        <div style="font-size:0.85rem; color:var(--muted); line-height:1.6;">Search for echocardiogram measurements in patients carrying a specific gene variant or ClinVar classification.</div>
+      </div>
+    </a>
+
+    <a href="{{ url_for('events_page') }}" style="text-decoration:none;">
+      <div style="border:1px solid var(--rule); padding:1.2rem; transition:border-color 0.15s, box-shadow 0.15s;" onmouseover="this.style.borderColor='var(--primary-dk)';this.style.boxShadow='0 2px 8px rgba(0,0,0,0.08)'" onmouseout="this.style.borderColor='var(--rule)';this.style.boxShadow='none'">
+        <div style="font-family:'Source Serif 4',serif; font-size:1rem; color:var(--primary-xdk); margin-bottom:0.4rem;">Clinical events by gene</div>
+        <div style="font-size:0.85rem; color:var(--muted); line-height:1.6;">View mean ages at key clinical events (ICD implant, AFib onset, death, etc.) grouped by sarcomere gene.</div>
+      </div>
+    </a>
+
+    <a href="{{ url_for('tissue_page') }}" style="text-decoration:none;">
+      <div style="border:1px solid var(--rule); padding:1.2rem; transition:border-color 0.15s, box-shadow 0.15s;" onmouseover="this.style.borderColor='var(--primary-dk)';this.style.boxShadow='0 2px 8px rgba(0,0,0,0.08)'" onmouseout="this.style.borderColor='var(--rule)';this.style.boxShadow='none'">
+        <div style="font-family:'Source Serif 4',serif; font-size:1rem; color:var(--primary-xdk); margin-bottom:0.4rem;">Tissue bank + CMR</div>
+        <div style="font-size:0.85rem; color:var(--muted); line-height:1.6;">Find patients with both tissue samples and cardiac MRI data. Filter by sample type and LGE status.</div>
+      </div>
+    </a>
+
+    <a href="{{ url_for('fhod3_page') }}" style="text-decoration:none;">
+      <div style="border:1px solid var(--rule); padding:1.2rem; transition:border-color 0.15s, box-shadow 0.15s;" onmouseover="this.style.borderColor='var(--primary-dk)';this.style.boxShadow='0 2px 8px rgba(0,0,0,0.08)'" onmouseout="this.style.borderColor='var(--rule)';this.style.boxShadow='none'">
+        <div style="font-family:'Source Serif 4',serif; font-size:1rem; color:var(--primary-xdk); margin-bottom:0.4rem;">FHOD3 genotype analysis</div>
+        <div style="font-size:0.85rem; color:var(--muted); line-height:1.6;">Compare mean ages at clinical events across FHOD3 SNP genotypes. Based on Huggins et al. 2013.</div>
+      </div>
+    </a>
+
+  </div>
+</div>
+
+<div class="card">
+  <h2>Project information</h2>
+  <table style="font-size:0.9rem;">
+    <tbody>
+      <tr><td style="padding:6px 12px 6px 0; color:var(--muted); white-space:nowrap;">Project</td><td style="padding:6px 0;">HCM Genetics Database</td></tr>
+      <tr><td style="padding:6px 12px 6px 0; color:var(--muted);">Course</td><td style="padding:6px 0;">BF768 Biological Databases, Spring 2026</td></tr>
+      <tr><td style="padding:6px 12px 6px 0; color:var(--muted);">Institution</td><td style="padding:6px 0;">Boston University</td></tr>
+      <tr><td style="padding:6px 12px 6px 0; color:var(--muted);">Instructor</td><td style="padding:6px 0;">G. Benson</td></tr>
+      <tr><td style="padding:6px 12px 6px 0; color:var(--muted);">Student Developers</td><td style="padding:6px 0;">George Ghanem &bull; Krishen Patel &bull; Clara Chung &bull; Tsing Escobar &bull; Ben Chamis</td></tr>
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

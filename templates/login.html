@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in — HCM Genetics DB{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+  <div class="login-panel">
+    <div class="login-header">
+      <h1>Welcome</h1>
+      <p>Sign in to access the HCM Genetics Database.</p>
+    </div>
+
+    {% if error %}
+      <div class="error-box">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" class="login-form">
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autofocus required>
+      </div>
+      <button type="submit" class="btn btn-primary login-btn">Sign in</button>
+    </form>
+
+    <div class="login-footer">
+      <span>BF768 Biological Databases · Spring 2026</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Center the login panel vertically in available space */
+  main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+  }
+
+  .login-wrapper {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .login-panel {
+    background: var(--white);
+    border: 1px solid var(--mid);
+    border-radius: var(--radius);
+    padding: 2.4rem 2.4rem 1.8rem;
+    box-shadow: 0 4px 20px rgba(15, 35, 64, 0.06);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Navy accent bar at the top of the card */
+  .login-panel::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--navy) 0%, var(--blue) 60%, #7aadff 100%);
+  }
+
+  .login-header {
+    margin-bottom: 1.6rem;
+  }
+  .login-header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    color: var(--navy);
+    line-height: 1.2;
+    margin-bottom: 0.3rem;
+  }
+  .login-header p {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .login-form .form-group {
+    margin-bottom: 0.4rem;
+  }
+
+  .login-btn {
+    width: 100%;
+    margin-top: 1.2rem;
+    padding: 11px;
+    font-size: 0.95rem;
+  }
+
+  .login-footer {
+    margin-top: 1.8rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--mid);
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+</style>
+{% endblock %}

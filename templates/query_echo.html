@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Echo by Genotype{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Echo results by genotype</h1>
+  <p>Search tissue bank echocardiogram data by gene name or ClinVar classification.</p>
+</div>
+
+<div class="card">
+  <h2>Search</h2>
+
+  <div class="sample-row">
+    <span>Try an example:</span>
+    <button class="btn btn-sample" onclick="fillSample('MYH7', 'Pathogenic')">MYH7 / Pathogenic</button>
+    <button class="btn btn-sample" onclick="fillSample('MYBPC3', '')">MYBPC3 (any)</button>
+    <button class="btn btn-sample" onclick="fillSample('', 'Uncertain Significance')">Any / Uncertain Significance</button>
+  </div>
+
+  <form id="echo-form">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="gene">Gene name</label>
+        <input type="text" id="gene" name="gene" placeholder="e.g. MYH7, MYBPC3, TTN">
+      </div>
+      <div class="form-group">
+        <label for="clinvar">ClinVar classification</label>
+        <select id="clinvar" name="clinvar">
+          <option value="">— Any —</option>
+          {% for opt in clinvar_options %}
+            <option value="{{ opt }}">{{ opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Search</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div id="loading" style="display:none; text-align:center; padding:2rem;">
+  <p style="color:var(--muted);">Searching...</p>
+</div>
+
+<div id="results-section"></div>
+
+<script>
+$(function () {
+
+  const echoUrl    = "{{ url_for('echo_data') }}";
+  const downloadUrl = "{{ url_for('dl') }}";
+
+  $("#echo-form").on("submit", function (e) {
+    e.preventDefault();
+
+    $("#loading").show();
+    $("#results-section").html("");
+
+    $.ajax({
+      url: echoUrl,
+      type: "POST",
+      data: {
+        gene:    $("#gene").val(),
+        clinvar: $("#clinvar").val()
+      },
+      dataType: "json",
+
+      success: function (data) {
+        $("#loading").hide();
+
+        if (data.error) {
+          $("#results-section").html(
+            `<div class="error-box">${data.error}</div>`
+          );
+          return;
+        }
+
+        let html = `
+          <div class="card">
+            <h2>Results</h2>
+            <p class="results-meta">${data.results.length} record(s) returned.</p>
+            <div class="table-wrap">
+              <table id="results-table">
+                <thead>
+                  <tr>
+                    <th>Variant</th>
+                    <th>ClinVar</th>
+                    <th>LV EF (%)</th>
+                    <th>Max wall (mm)</th>
+                    <th>Rest gradient (mmHg)</th>
+                    <th>IVSd (cm)</th>
+                    <th>LVIDd (cm)</th>
+                    <th>LA dimension (mm)</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+
+        for (const row of data.results) {
+          html += `
+            <tr>
+              <td>${row[0] ?? '<span class="null-val">—</span>'}</td>
+              <td>${row[1] ?? '<span class="null-val">—</span>'}</td>
+              <td>${row[2] != null ? row[2].toFixed(1) : '<span class="null-val">—</span>'}</td>
+              <td>${row[3] != null ? row[3].toFixed(1) : '<span class="null-val">—</span>'}</td>
+              <td>${row[4] != null ? row[4].toFixed(1) : '<span class="null-val">—</span>'}</td>
+              <td>${row[5] != null ? row[5].toFixed(2) : '<span class="null-val">—</span>'}</td>
+              <td>${row[6] != null ? row[6].toFixed(2) : '<span class="null-val">—</span>'}</td>
+              <td>${row[7] != null ? row[7].toFixed(1) : '<span class="null-val">—</span>'}</td>
+            </tr>
+          `;
+        }
+
+        html += `
+                </tbody>
+              </table>
+            </div>
+        `;
+
+        if (data.plot_url) {
+          html += `
+            <div class="plot-wrap">
+              <img src="${data.plot_url}?t=${Date.now()}" alt="Mean LV EF by gene bar chart">
+            </div>
+          `;
+        }
+
+        if (data.scatter_html) {
+          html += `
+            <div class="plot-wrap" style="margin-top:1.5rem;">
+              ${data.scatter_html}
+            </div>
+          `;
+        }
+
+        html += `
+            <div style="margin-top:1.2rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+              <div class="ext-links">
+                <span style="font-size:0.82rem; color:var(--muted);">External links:</span>
+                <a class="ext-link" href="https://www.ncbi.nlm.nih.gov/clinvar/" target="_blank">ClinVar</a>
+                <a class="ext-link" href="https://www.omim.org/" target="_blank">OMIM</a>
+                <a class="ext-link" href="https://gnomad.broadinstitute.org/" target="_blank">gnomAD</a>
+              </div>
+              <div style="display:inline-flex; gap:0.8rem;">
+                <button class="btn btn-download" onclick="downloadIt('csv')">Download CSV</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        $("#results-section").html(html);
+      },
+
+      error: function (xhr) {
+        $("#loading").hide();
+        $("#results-section").html(
+          `<div class="error-box">Request failed:<br>${xhr.responseText}</div>`
+        );
+      }
+    });
+  });
+
+  window.fillSample = function (gene, clinvar) {
+    $("#gene").val(gene);
+    $("#clinvar").val(clinvar);
+  };
+
+  window.downloadIt = function (type) {
+    const table = $("#results-table")[0];
+    if (!table) return;
+
+    const rows = [];
+    for (let tr of table.rows) {
+        let row = [];
+        for (let td of tr.cells) {
+            const val = td.innerText.trim();
+            row.push(val === '—' ? '' : val); 
+        }
+        rows.push(row);
+    }
+
+    const form = $("<form>", { method: "POST", action: downloadUrl });
+    form.append($("<input>", { type: "hidden", name: "json",  value: JSON.stringify(rows) }));
+    form.append($("<input>", { type: "hidden", name: "name",  value: "echo_results." + type }));
+    form.append($("<input>", { type: "hidden", name: "type",  value: type }));
+    $("body").append(form);
+    form.submit();
+    form.remove();
+  };
+
+});
+</script>
+
+{% endblock %}

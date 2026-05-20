@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Clinical Events by Gene{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Clinical events by sarcomere gene</h1>
+  <p>View mean ages at key clinical events for patients grouped by a given pathogenic gene.</p>
+</div>
+
+<div class="card">
+  <h2>Search</h2>
+
+  <div class="sample-row">
+    <span>Try an example:</span>
+    {% for g in gene_options[:4] %}
+      <button class="btn btn-sample" onclick="document.getElementById('gene').value='{{ g }}'">{{ g }}</button>
+    {% endfor %}
+  </div>
+
+  <form method="POST">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="gene">Sarcomere gene</label>
+        <select id="gene" name="gene">
+          <option value="">— Select a gene —</option>
+          {% for g in gene_options %}
+            <option value="{{ g }}">{{ g }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Search</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="error-box" id="error-box" style="display:none;"></div>
+
+<div class="card" id="results-card" style="display:none;">
+  <h2 id="res-heading"></h2>
+  <p class="results-meta" id="res-meta"></p>
+
+  <div class="table-wrap">
+    <table id="results-table">
+      <thead>
+        <tr>
+          <th>Gene</th><th>N patients</th><th>Mean dx age</th>
+          <th>Mean ICD age</th><th>Mean AFib age</th>
+          <th>Mean septal reduction age</th><th>Mean death age</th>
+          <th>Mean stroke age</th><th>Mean OOHCA age</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td id="res-gene"></td><td id="res-n"></td><td id="res-dx"></td>
+          <td id="res-icd"></td><td id="res-afib"></td><td id="res-septal"></td>
+          <td id="res-death"></td><td id="res-stroke"></td><td id="res-oohca"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="plot-wrap">
+    <img id="events-plot" src="" alt="Mean age at clinical events bar chart" style="display:none;">
+  </div>
+
+  <div style="margin-top:1.2rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+    <div class="ext-links">
+      <span style="font-size:0.82rem; color:var(--muted);">External links:</span>
+      <a class="ext-link" id="link-omim"    href="#" target="_blank"></a>
+      <a class="ext-link" id="link-uniprot" href="#" target="_blank">UniProt</a>
+      <a class="ext-link" id="link-ncbi"    href="#" target="_blank">NCBI Gene</a>
+    </div>
+    <form method="POST" action="{{ url_for('dl') }}">
+      <input type="hidden" name="name" value="events_results.csv">
+      <input type="hidden" name="type" value="csv">
+      <input type="hidden" name="json" id="csv-json">
+      <button type="submit" class="btn btn-download" onclick="buildJSON()">Download CSV</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const eventsDataUrl = "{{ url_for('events_data') }}";
+
+document.querySelector('form[method="POST"]:not([action])').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  const gene = document.getElementById('gene').value;
+  const resultsCard = document.getElementById('results-card');
+  const errorBox    = document.getElementById('error-box');
+
+  resultsCard.style.display = 'none';
+  errorBox.style.display    = 'none';
+  errorBox.textContent      = '';
+
+  const formData = new FormData();
+  formData.append('gene', gene);
+
+  fetch(eventsDataUrl, { method: 'POST', body: formData })
+    .then(r => {
+      if (!r.ok) {
+        return r.text().then(t => { throw new Error(t); });
+      }
+      return r.json();
+    })
+    .then(data => {
+      if (data.error) {
+        errorBox.textContent   = data.error;
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      const fmt = v => v !== null ? v.toFixed(1) : '<span class="null-val">—</span>';
+
+      document.getElementById('res-gene').textContent   = data.gene;
+      document.getElementById('res-n').textContent      = data.n_patients;
+      document.getElementById('res-dx').innerHTML       = fmt(data.mean_dx_age);
+      document.getElementById('res-icd').innerHTML      = fmt(data.mean_icd_age);
+      document.getElementById('res-afib').innerHTML     = fmt(data.mean_afib_age);
+      document.getElementById('res-septal').innerHTML   = fmt(data.mean_septal_age);
+      document.getElementById('res-death').innerHTML    = fmt(data.mean_death_age);
+      document.getElementById('res-stroke').innerHTML   = fmt(data.mean_stroke_age);
+      document.getElementById('res-oohca').innerHTML    = fmt(data.mean_oohca_age);
+
+      document.getElementById('res-heading').textContent = `Results — ${data.gene}`;
+      document.getElementById('res-meta').innerHTML =
+        `${data.n_patients} patients with <strong>${data.gene}</strong> as pathogenic gene.`;
+
+      document.getElementById('link-omim').href        = `https://www.omim.org/search?search=${data.gene}`;
+      document.getElementById('link-omim').textContent = `OMIM — ${data.gene}`;
+      document.getElementById('link-uniprot').href     = `https://www.uniprot.org/uniprotkb?query=${data.gene}`;
+      document.getElementById('link-ncbi').href        = `https://www.ncbi.nlm.nih.gov/gene/?term=${data.gene}+human`;
+
+      resultsCard.style.display = 'block';
+
+      const img = document.getElementById('events-plot');
+      if (data.plot_url) {
+        img.src = data.plot_url + '?t=' + Date.now();
+        img.style.display = 'block';
+      } else {
+        img.style.display = 'none';
+      }
+    })
+    .catch(err => {
+      errorBox.textContent   = err.message || 'Network error — please try again.';
+      errorBox.style.display = 'block';
+    });
+});
+
+function buildJSON() {
+  const table = document.getElementById('results-table');
+  const rows = [];
+  for (let i = 0; i < table.rows.length; i++) {
+    const row = [];
+    for (let j = 0; j < table.rows[i].cells.length; j++) {
+      row.push(table.rows[i].cells[j].innerText.trim());
+    }
+    rows.push(row);
+  }
+  document.getElementById('csv-json').value = JSON.stringify(rows);
+}
+</script>
+
+{% endblock %}

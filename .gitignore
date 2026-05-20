@@ -1,0 +1,29 @@
+# Environment / secrets
+.env
+
+# Database file — contains patient data, must NOT be committed
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated plot images
+static/plots/*.png
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp

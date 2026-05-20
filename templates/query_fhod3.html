@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}FHOD3 Genotype Analysis — HCM Genetics DB{% endblock %}
+{% block breadcrumb %}FHOD3 genotype{% endblock %}
+{% block page_title %}FHOD3 genotype analysis{% endblock %}
+{% block page_subtitle %}Compare mean ages at clinical events across FHOD3 SNP genotypes. Based on Huggins et al. 2013, Circulation.{% endblock %}
+
+{% block content %}
+
+<div class="card">
+  <h2>Search</h2>
+
+  <div class="sample-row">
+    <span>Try an example:</span>
+    <button class="btn btn-sample" onclick="document.getElementById('snp').value='rs2303510'">rs2303510 (primary)</button>
+    <button class="btn btn-sample" onclick="document.getElementById('snp').value='rs2848901'">rs2848901</button>
+  </div>
+
+  <form method="POST">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="snp">FHOD3 SNP</label>
+        <select id="snp" name="snp">
+          <option value="">— Select a SNP —</option>
+          {% for value, label in snp_options %}
+            <option value="{{ value }}" {% if value == snp_input %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Search</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if error %}
+  <div class="error-box">{{ error }}</div>
+{% endif %}
+
+{% if results %}
+<div class="card">
+  <h2>Results — {{ snp_input }}</h2>
+  <p class="results-meta">{{ results|length }} genotype(s) found across {{ results|sum(attribute=1) }} patients.</p>
+
+  <div class="table-wrap">
+    <table id="results-table">
+      <thead>
+        <tr>
+          <th>Genotype</th>
+          <th>N patients</th>
+          <th>Mean dx age</th>
+          <th>Mean ICD age</th>
+          <th>Mean AFib age</th>
+          <th>Mean septal reduction age</th>
+          <th>Mean death age</th>
+          <th>Mean stroke age</th>
+          <th>Mean OOHCA age</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in results %}
+        <tr>
+          <td><strong>{{ row[0] }}</strong></td>
+          <td>{{ row[1] }}</td>
+          <td>{{ '%.1f'|format(row[2]) if row[2] is not none else '<span class="null-val">—</span>'|safe }}</td>
+          <td>{{ '%.1f'|format(row[3]) if row[3] is not none else '<span class="null-val">—</span>'|safe }}</td>
+          <td>{{ '%.1f'|format(row[4]) if row[4] is not none else '<span class="null-val">—</span>'|safe }}</td>
+          <td>{{ '%.1f'|format(row[5]) if row[5] is not none else '<span class="null-val">—</span>'|safe }}</td>
+          <td>{{ '%.1f'|format(row[6]) if row[6] is not none else '<span class="null-val">—</span>'|safe }}</td>
+          <td>{{ '%.1f'|format(row[7]) if row[7] is not none else '<span class="null-val">—</span>'|safe }}</td>
+          <td>{{ '%.1f'|format(row[8]) if row[8] is not none else '<span class="null-val">—</span>'|safe }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if plot_path %}
+  <div class="plot-wrap">
+    <img src="{{ plot_path }}" alt="Mean age at clinical events by FHOD3 genotype">
+  </div>
+  {% endif %}
+
+  <div style="margin-top:1.2rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+    <div class="ext-links">
+      <span style="font-size:0.75rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">External links:</span>
+      <a class="ext-link" href="https://pubmed.ncbi.nlm.nih.gov/23233742/" target="_blank">Huggins et al. 2013</a>
+      <a class="ext-link" href="https://www.ncbi.nlm.nih.gov/snp/{{ snp_input }}" target="_blank">dbSNP — {{ snp_input }}</a>
+      <a class="ext-link" href="https://www.omim.org/search?search=FHOD3" target="_blank">OMIM — FHOD3</a>
+    </div>
+    <form method="POST" action="{{ url_for('download') }}">
+      <input type="hidden" name="filename" value="fhod3_results.csv">
+      <input type="hidden" name="data" id="csv-data">
+      <button type="submit" class="btn btn-download" onclick="buildCSV()">Download CSV</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<script>
+function buildCSV() {
+  const table = document.getElementById('results-table');
+  let csv = '';
+  for (const row of table.rows) {
+    const cells = Array.from(row.cells).map(c => '"' + c.innerText.trim() + '"');
+    csv += cells.join(',') + '\n';
+  }
+  document.getElementById('csv-data').value = csv;
+}
+</script>
+
+{% endblock %}

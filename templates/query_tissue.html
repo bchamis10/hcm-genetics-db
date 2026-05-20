@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Tissue Bank + CMR{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Tissue bank + cardiac MRI</h1>
+  <p>Find patients with both tissue bank samples and cardiac MRI data. Filter by sample type and LGE status.</p>
+</div>
+
+<div class="card">
+  <h2>Search</h2>
+
+  <div class="sample-row">
+    <span>Try an example:</span>
+    <button class="btn btn-sample" onclick="fillSample('tissue', 'Yes')">Tissue sample + LGE present</button>
+    <button class="btn btn-sample" onclick="fillSample('blood', '')">Blood sample (any LGE)</button>
+    <button class="btn btn-sample" onclick="fillSample('', 'No')">Any sample + LGE absent</button>
+  </div>
+
+  <form id="tissue-form" method="POST">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="sample_type">Sample type</label>
+        <select id="sample_type" name="sample_type">
+          <option value="">— Any sample —</option>
+          <option value="tissue">Tissue sample</option>
+          <option value="blood">Blood sample</option>
+          <option value="dna">DNA from blood</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="lge">CMR LGE status</label>
+        <select id="lge" name="lge">
+          <option value="">— Any —</option>
+          <option value="Yes">Yes</option>
+          <option value="No">No</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Search</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="error-box" id="error-box" style="display:none;"></div>
+
+<div class="card" id="results-card" style="display:none;">
+  <h2>Results</h2>
+  <p class="results-meta" id="results-meta"></p>
+
+  <div class="table-wrap">
+    <table id="results-table">
+      <thead>
+        <tr>
+          <th>Genetic ID</th>
+          <th>Clin ID</th>
+          <th>Cardiomyopathy</th>
+          <th>Tissue sample</th>
+          <th>Blood sample</th>
+          <th>DNA from blood</th>
+          <th>CMR LGE</th>
+          <th>CMR LV mass index</th>
+          <th>CMR LV max (mm)</th>
+        </tr>
+      </thead>
+      <tbody id="results-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="plot-wrap" style="max-width:420px;">
+    <img id="tissue-plot" src="" alt="LGE status pie chart" style="display:none;">
+  </div>
+
+  <div style="margin-top:1.2rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+    <div class="ext-links">
+      <span style="font-size:0.82rem; color:var(--muted);">External links:</span>
+      <a class="ext-link" href="https://pubmed.ncbi.nlm.nih.gov/37632503/" target="_blank">LGE in HCM (review)</a>
+      <a class="ext-link" href="https://pubmed.ncbi.nlm.nih.gov/33215931/" target="_blank">HCM CMR guidelines (Ommen et al. 2020)</a>
+    </div>
+    <form method="POST" action="{{ url_for('download') }}">
+      <input type="hidden" name="filename" value="tissue_cmr_results.csv">
+      <input type="hidden" name="data" id="csv-data">
+      <button type="submit" class="btn btn-download" onclick="buildCSV()">Download CSV</button>
+    </form>
+  </div>
+</div>
+
+<script>
+$(function () {
+  const tissueUrl = "{{ url_for('tissue_data') }}";
+
+  function fillSample(sample, lge) {
+    document.getElementById('sample_type').value = sample;
+    document.getElementById('lge').value = lge;
+  }
+  window.fillSample = fillSample;
+
+  $("#tissue-form").on("submit", function (e) {
+    e.preventDefault();
+
+    const resultsCard = document.getElementById('results-card');
+    const errorBox    = document.getElementById('error-box');
+
+    resultsCard.style.display = 'none';
+    errorBox.style.display    = 'none';
+    errorBox.textContent      = '';
+
+    $.ajax({
+      url:      tissueUrl,
+      type:     "POST",
+      data:     {
+        sample_type: $("#sample_type").val(),
+        lge:         $("#lge").val()
+      },
+      dataType: "json",
+
+      success: function (data) {
+        if (data.error) {
+          errorBox.textContent   = data.error;
+          errorBox.style.display = 'block';
+          return;
+        }
+
+        const fmt = v => v !== null ? v.toFixed(1) : '<span class="null-val">—</span>';
+        const bool = v => v ? 'Yes' : 'No';
+        const lgeHtml = v => {
+          if (v === 'Yes') return '<span style="color:#c8392b;font-weight:500;">Yes</span>';
+          if (v === 'No')  return '<span style="color:#2e7d32;">No</span>';
+          return '<span class="null-val">—</span>';
+        };
+
+        const tbody = document.getElementById('results-tbody');
+        tbody.innerHTML = '';
+        data.results.forEach(row => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${row.genetic_id}</td>
+            <td>${row.clin_id ?? '<span class="null-val">—</span>'}</td>
+            <td>${row.cardiomyopathy}</td>
+            <td>${bool(row.tissue_sample)}</td>
+            <td>${bool(row.blood_sample)}</td>
+            <td>${bool(row.dna_from_blood)}</td>
+            <td>${lgeHtml(row.cmr_lge_present)}</td>
+            <td>${fmt(row.cmr_lv_mass_index)}</td>
+            <td>${fmt(row.cmr_lv_max)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('results-meta').textContent =
+          `${data.results.length} record(s) returned.`;
+
+        const img = document.getElementById('tissue-plot');
+        if (data.plot_url) {
+          img.src = `${data.plot_url}?t=${Date.now()}`;
+          img.style.display = 'block';
+        } else {
+          img.style.display = 'none';
+        }
+
+        resultsCard.style.display = 'block';
+      },
+
+      error: function (xhr) {
+        errorBox.innerHTML     = `Request failed:<br>${xhr.responseText}`;
+        errorBox.style.display = 'block';
+      }
+    });
+  });
+
+  window.buildCSV = function () {
+    const table = document.getElementById('results-table');
+    let csv = '';
+    for (const row of table.rows) {
+      const cells = Array.from(row.cells).map(c => {
+        const val = c.innerText.trim();
+        return '"' + (val === '—' ? '' : val) + '"';
+      });
+      csv += cells.join(',') + '\n';
+    }
+    document.getElementById('csv-data').value = csv;
+  };
+
+});
+</script>
+
+{% endblock %}
